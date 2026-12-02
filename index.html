@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>꼬마 농장 탐험대 - 체험 농장 스탬프 투어</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- QR 스캔 (jsQR) 및 QR 생성 (qrcode-generator) 라이브러리 -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+</head>
+<body>
+  <!-- 전역 로딩 오버레이 -->
+  <div id="global-loading" class="loading-overlay hidden" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <p id="loading-text">잠시만 기다려 주세요...</p>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- 공통 확인 모달 -->
+  <div id="confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card confirm-card">
+      <h3 id="confirm-title">확인</h3>
+      <p id="confirm-message"></p>
+      <div id="confirm-input-wrap" class="hidden" style="margin-bottom: 16px;">
+        <label for="confirm-reason-input" class="input-label">사유 입력</label>
+        <input type="text" id="confirm-reason-input" class="text-input" placeholder="사유를 입력해 주세요" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">취소</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1. 공통 진입 화면 (역할 선택)
+       ========================================================= -->
+  <section id="view-landing" class="view active">
+    <div class="landing-wrapper">
+      <div class="demo-banner hidden" id="demo-mode-banner">
+        <span>🌱 로컬 체험 모드로 실행 중입니다 (Firebase 미연결 시 브라우저에 저장)</span>
+      </div>
+      <div class="landing-hero">
+        <div class="farm-badge">체험 농장 스탬프 투어</div>
+        <div class="hero-illustration" aria-hidden="true">
+          <div class="hero-circle">
+            <span class="hero-emoji">🚜</span>
+            <span class="hero-sub-emoji e1">🐰</span>
+            <span class="hero-sub-emoji e2">🍓</span>
+            <span class="hero-sub-emoji e3">🌻</span>
+          </div>
+        </div>
+        <h1 class="app-title" id="landing-farm-name">꼬마 농장 탐험대</h1>
+        <p class="landing-subtitle">우리 가족 농장 탐험을 시작해 볼까요?</p>
+      </div>
+
+      <div class="role-cards">
+        <button type="button" id="btn-enter-guest" class="role-card guest-role">
+          <div class="role-icon">🎒</div>
+          <div class="role-info">
+            <h2>손님으로 시작하기</h2>
+            <p>로그인 없이 가족 이름만 적고<br />농장 스탬프를 모아보세요!</p>
+          </div>
+          <span class="role-arrow">➔</span>
+        </button>
+
+        <button type="button" id="btn-enter-admin" class="role-card admin-role">
+          <div class="role-icon">👩‍🌾</div>
+          <div class="role-info">
+            <h2>운영자 로그인</h2>
+            <p>방문 현황, 장소·지도 관리,<br />선물 수령 처리를 관리해요.</p>
+          </div>
+          <span class="role-arrow">➔</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. 손님 화면 A: 가족 이름 입력
+       ========================================================= -->
+  <section id="view-guest-name" class="view">
+    <div class="mobile-shell">
+      <header class="guest-header">
+        <button type="button" class="icon-btn back-to-landing" aria-label="처음으로">←</button>
+        <span class="header-title">탐험 준비</span>
+        <span class="header-spacer"></span>
+      </header>
+
+      <main class="guest-name-main">
+        <div class="welcome-mascot">🐰</div>
+        <h2 class="welcome-title">반가워요!</h2>
+        <p class="welcome-desc">농장을 함께 탐험할<br />우리 가족 이름을 알려주세요.</p>
+
+        <form id="guest-name-form" class="name-form" novalidate>
+          <div class="input-group">
+            <label for="family-name-input" class="sr-only">가족 이름</label>
+            <input
+              type="text"
+              id="family-name-input"
+              class="family-input"
+              placeholder="예: 행복한 토끼 가족"
+              autocomplete="off"
+              maxlength="20"
+            />
+            <p id="family-name-hint" class="input-hint">2~12자 이내로 입력해 주세요.</p>
+            <p id="family-name-error" class="input-error hidden"></p>
+          </div>
+
+          <button type="submit" id="btn-start-adventure" class="btn btn-primary btn-xl btn-block">
+            🌟 탐험 시작하기
+          </button>
+        </form>
+      </main>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3. 손님 화면 B: 농장 탐험 지도
+       ========================================================= -->
+  <section id="view-guest-map" class="view">
+    <div class="mobile-shell map-shell">
+      <header class="guest-topbar">
+        <div class="family-pill">
+          <span class="pill-icon">👨‍👩‍👧‍👦</span>
+          <span id="guest-family-label">가족</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-open-stampbook" class="stamp-counter-pill" aria-label="내 스탬프 보관함 열기">
+            <span class="stamp-star">⭐</span>
+            <span id="map-stamp-count">0 / 0</span>
+          </button>
+          <button type="button" id="btn-guest-exit" class="icon-btn-sm" title="처음으로" aria-label="처음으로">🏠</button>
+        </div>
+      </header>
+
+      <!-- 선물 수령 상태 배너 (완성 시 표시) -->
+      <div id="guest-gift-banner" class="gift-banner hidden">
+        <span id="guest-gift-banner-icon">🎁</span>
+        <span id="guest-gift-banner-text">모든 스탬프를 모았어요! 중앙 인포에서 선물을 받아가세요!</span>
+      </div>
+
+      <div class="map-guide-bar">
+        <span>👇 가고 싶은 농장 장소를 눌러보세요!</span>
+        <div class="zoom-controls">
+          <button type="button" id="btn-zoom-out" class="zoom-btn" aria-label="지도 축소">－</button>
+          <button type="button" id="btn-zoom-reset" class="zoom-btn" aria-label="원래 크기">1x</button>
+          <button type="button" id="btn-zoom-in" class="zoom-btn" aria-label="지도 확대">＋</button>
+        </div>
+      </div>
+
+      <!-- 지도 캔버스 영역 -->
+      <div class="map-viewport" id="guest-map-viewport">
+        <div class="map-canvas" id="guest-map-canvas">
+          <!-- 기본 농장 일러스트 SVG 또는 운영자가 등록한 지도 이미지 -->
+          <img id="guest-map-image" class="map-bg-img hidden" alt="농장 탐험 지도" />
+          <div id="guest-default-svg-map" class="default-svg-map"></div>
+          <!-- 장소 핫스팟 컨테이너 -->
+          <div id="guest-hotspots-layer" class="hotspots-layer"></div>
+        </div>
+      </div>
+
+      <!-- 하단 빠른 네비게이션 -->
+      <nav class="guest-bottom-nav">
+        <button type="button" class="bottom-nav-btn active" data-guest-nav="map">
+          <span class="nav-ico">🗺️</span>
+          <span>농장 지도</span>
+        </button>
+        <button type="button" class="bottom-nav-btn" data-guest-nav="stampbook">
+          <span class="nav-ico">📘</span>
+          <span>스탬프 보관함</span>
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       4. 손님 화면 C: 장소 상세
+       ========================================================= -->
+  <section id="view-guest-detail" class="view">
+    <div class="mobile-shell">
+      <header class="guest-header">
+        <button type="button" id="btn-detail-back" class="icon-btn" aria-label="지도로 돌아가기">←</button>
+        <span class="header-title">장소 안내</span>
+        <span class="header-spacer"></span>
+      </header>
+
+      <main class="detail-main">
+        <div class="detail-hero-card">
+          <div id="detail-illustration" class="detail-illustration">🐰</div>
+          <img id="detail-photo" class="detail-photo hidden" alt="" />
+          <div id="detail-status-badge" class="detail-status-badge uncollected">아직 모으지 않았어요</div>
+        </div>
+
+        <h2 id="detail-name" class="detail-title">장소 이름</h2>
+        <p id="detail-desc" class="detail-desc">장소 설명</p>
+
+        <div class="detail-stamp-preview">
+          <span class="preview-label">이곳의 스탬프</span>
+          <div id="detail-stamp-chip" class="stamp-chip">
+            <span id="detail-stamp-icon">🐾</span>
+            <span id="detail-stamp-state">미획득</span>
+          </div>
+          <p id="detail-acquired-time" class="acquired-time hidden"></p>
+        </div>
+
+        <div class="detail-actions">
+          <button type="button" id="btn-open-qr-scan" class="btn btn-primary btn-xl btn-block">
+            📷 QR 스캔하기
+          </button>
+          <button type="button" id="btn-back-to-map" class="btn btn-secondary btn-lg btn-block">
+            🗺️ 지도 돌아가기
+          </button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       5. 손님 화면 D: QR 스캔
+       ========================================================= -->
+  <section id="view-guest-qr" class="view">
+    <div class="mobile-shell qr-shell">
+      <header class="guest-header dark-header">
+        <button type="button" id="btn-qr-cancel" class="icon-btn light-btn" aria-label="취소">✕</button>
+        <span class="header-title" id="qr-target-title">QR 코드 스캔</span>
+        <span class="header-spacer"></span>
+      </header>
+
+      <main class="qr-main">
+        <!-- 카메라 권한 사전 안내 / 오류 상태 -->
+        <div id="qr-permission-guide" class="qr-guide-box">
+          <div class="qr-guide-icon">📸</div>
+          <h3>카메라로 QR 코드를 찍어요!</h3>
+          <p>스탬프를 모으기 위해 카메라 사용 권한이 필요해요.<br />카메라 영상은 저장되지 않으니 안심하세요.</p>
+          <button type="button" id="btn-request-camera" class="btn btn-primary btn-lg">카메라 켜기</button>
+        </div>
+
+        <!-- 실제 카메라 뷰파인더 -->
+        <div id="qr-camera-area" class="qr-camera-area hidden">
+          <video id="qr-video" playsinline muted autoplay></video>
+          <canvas id="qr-canvas" class="hidden"></canvas>
+          <div class="qr-frame-overlay">
+            <div class="qr-scan-box">
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+              <div class="scan-line"></div>
+            </div>
+            <p class="qr-hint-text">네모 칸 안에 농장 QR 코드를 맞춰주세요</p>
+          </div>
+        </div>
+
+        <!-- 카메라 오류/미지원 대체 안내 -->
+        <div id="qr-error-box" class="qr-error-box hidden">
+          <div class="qr-guide-icon">⚠️</div>
+          <h3 id="qr-error-title">카메라를 사용할 수 없어요</h3>
+          <p id="qr-error-desc">브라우저 설정에서 카메라 권한을 허용한 뒤 다시 시도해 주세요.</p>
+          <div class="qr-error-help">
+            <p><strong>허용 방법:</strong> 주소창 왼쪽 자물쇠/설정 아이콘 → 카메라 → 허용</p>
+          </div>
+          <button type="button" id="btn-retry-camera" class="btn btn-primary btn-lg">다시 시도하기</button>
+        </div>
+
+        <!-- 스캔 결과 피드백 카드 -->
+        <div id="qr-result-box" class="qr-result-box hidden">
+          <div id="qr-result-icon" class="qr-result-icon">🎉</div>
+          <h3 id="qr-result-title">스탬프 획득!</h3>
+          <p id="qr-result-desc"></p>
+          <div class="qr-result-actions">
+            <button type="button" id="btn-qr-result-action" class="btn btn-primary btn-lg btn-block">확인</button>
+            <button type="button" id="btn-qr-rescan" class="btn btn-secondary btn-lg btn-block hidden">다시 스캔하기</button>
+          </div>
+        </div>
+
+        <!-- 데모/테스트용 간편 스캔 (카메라 없는 PC 테스트 지원) -->
+        <div id="qr-demo-helper" class="qr-demo-helper hidden">
+          <p>💡 테스트 환경에서는 실제 카메라 없이도 스캔을 테스트할 수 있어요.</p>
+          <button type="button" id="btn-demo-scan-here" class="btn btn-outline btn-sm">
+            ✨ 이 장소 QR 스캔 테스트
+          </button>
+        </div>
+      </main>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       6. 손님 화면 E: 내 스탬프 보관함
+       ========================================================= -->
+  <section id="view-guest-stampbook" class="view">
+    <div class="mobile-shell">
+      <header class="guest-header">
+        <button type="button" id="btn-stampbook-back" class="icon-btn" aria-label="지도로 돌아가기">←</button>
+        <span class="header-title">내 스탬프 보관함</span>
+        <span class="header-spacer"></span>
+      </header>
+
+      <main class="stampbook-main">
+        <div class="stampbook-summary-card">
+          <div class="summary-top">
+            <span class="summary-family" id="stampbook-family-name">가족</span>
+            <span class="summary-count" id="stampbook-count-text">0 / 0개 모았어요!</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="stampbook-progress-fill" style="width: 0%;"></div>
+          </div>
+          <p id="stampbook-gift-status" class="gift-status-line"></p>
+        </div>
+
+        <div id="stampbook-grid" class="stampbook-grid"></div>
+
+        <div class="stampbook-footer">
+          <button type="button" id="btn-more-stamps" class="btn btn-primary btn-xl btn-block">
+            🗺️ 지도에서 더 모으기
+          </button>
+        </div>
+      </main>
+
+      <nav class="guest-bottom-nav">
+        <button type="button" class="bottom-nav-btn" data-guest-nav="map">
+          <span class="nav-ico">🗺️</span>
+          <span>농장 지도</span>
+        </button>
+        <button type="button" class="bottom-nav-btn active" data-guest-nav="stampbook">
+          <span class="nav-ico">📘</span>
+          <span>스탬프 보관함</span>
+        </button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       7. 손님 화면 F: 스탬프 완성 축하 모달
+       ========================================================= -->
+  <div id="completion-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card completion-card">
+      <div class="confetti-burst" aria-hidden="true">🎊✨🎁✨🎊</div>
+      <div class="completion-trophy">🏆</div>
+      <h2 class="completion-heading">모든 스탬프를 모았어요!</h2>
+      <p class="completion-sub">중앙 인포에서 선물을 받아가세요!</p>
+      <div class="completion-family-tag" id="completion-family-tag"></div>
+      <div class="completion-actions">
+        <button type="button" id="btn-completion-ok" class="btn btn-primary btn-xl btn-block">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       8. 운영자 화면 H: 로그인
+       ========================================================= -->
+  <section id="view-admin-login" class="view">
+    <div class="admin-login-wrapper">
+      <div class="admin-login-card">
+        <button type="button" class="btn-text back-to-landing">← 역할 선택으로 돌아가기</button>
+        <div class="login-header">
+          <span class="login-icon">👩‍🌾</span>
+          <h2>운영자 로그인</h2>
+          <p>등록된 농장 운영자 계정으로 로그인하세요.</p>
+        </div>
+
+        <form id="admin-login-form" novalidate>
+          <div class="form-field">
+            <label for="admin-email">이메일</label>
+            <input type="email" id="admin-email" class="text-input" placeholder="admin@farm.com" required />
+          </div>
+          <div class="form-field">
+            <label for="admin-password">비밀번호</label>
+            <input type="password" id="admin-password" class="text-input" placeholder="비밀번호 입력" required />
+          </div>
+          <p id="admin-login-error" class="input-error hidden"></p>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">이메일로 로그인</button>
+        </form>
+
+        <div class="login-divider"><span>또는</span></div>
+
+        <button type="button" id="btn-google-login" class="btn btn-google btn-lg btn-block">
+          <span class="g-logo">G</span> Google 계정으로 로그인
+        </button>
+
+        <div class="login-footer-links">
+          <button type="button" id="btn-forgot-pw" class="btn-text">비밀번호 재설정</button>
+          <button type="button" id="btn-demo-admin-login" class="btn-text highlight-link hidden">
+            데모 운영자로 바로 체험하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       9. 운영자 화면 I~M: 대시보드 및 관리 레이아웃
+       ========================================================= -->
+  <section id="view-admin-app" class="view">
+    <div class="admin-layout">
+      <!-- 사이드바 -->
+      <aside class="admin-sidebar" id="admin-sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-ico">🌻</span>
+          <div>
+            <strong id="admin-farm-title">꼬마 농장 탐험대</strong>
+            <small>운영자 콘솔</small>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="side-nav-item active" data-admin-tab="dashboard">
+            <span>📊</span> 대시보드
+          </button>
+          <button type="button" class="side-nav-item" data-admin-tab="map-editor">
+            <span>🗺️</span> 농장 지도 관리
+          </button>
+          <button type="button" class="side-nav-item" data-admin-tab="locations">
+            <span>📍</span> 스탬프 장소·QR 관리
+          </button>
+          <button type="button" class="side-nav-item" data-admin-tab="settings">
+            <span>⚙️</span> 운영 설정
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="operator-badge">
+            <span id="operator-name-label">운영자</span>
+            <small id="operator-role-label">관리자</small>
+          </div>
+          <button type="button" id="btn-admin-logout" class="btn btn-secondary btn-sm btn-block">로그아웃</button>
+        </div>
+      </aside>
+
+      <!-- 메인 콘텐츠 -->
+      <div class="admin-main">
+        <header class="admin-topbar">
+          <button type="button" id="btn-toggle-sidebar" class="icon-btn mobile-only" aria-label="메뉴">☰</button>
+          <h2 id="admin-page-title">운영자 대시보드</h2>
+          <div class="topbar-right">
+            <button type="button" id="btn-refresh-admin" class="btn btn-secondary btn-sm">🔄 새로고침</button>
+          </div>
+        </header>
+
+        <!-- 탭 1: 대시보드 (화면 I) -->
+        <div id="tab-dashboard" class="admin-tab active">
+          <!-- 기간 필터 -->
+          <div class="filter-bar card">
+            <div class="filter-pills">
+              <button type="button" class="filter-pill active" data-period="today">오늘</button>
+              <button type="button" class="filter-pill" data-period="7d">최근 7일</button>
+              <button type="button" class="filter-pill" data-period="month">이번 달</button>
+              <button type="button" class="filter-pill" data-period="custom">직접 선택</button>
+            </div>
+            <div id="custom-date-range" class="custom-date-range hidden">
+              <input type="date" id="filter-start-date" class="text-input-sm" />
+              <span>~</span>
+              <input type="date" id="filter-end-date" class="text-input-sm" />
+              <button type="button" id="btn-apply-custom-date" class="btn btn-primary btn-sm">적용</button>
+            </div>
+          </div>
+
+          <!-- 필수 요약 카드 5종 -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">방문 가족 수</span>
+              <strong class="kpi-value" id="kpi-total-visits">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">스탬프 1개+ 가족</span>
+              <strong class="kpi-value" id="kpi-active-visits">0</strong>
+            </div>
+            <div class="kpi-card accent-green">
+              <span class="kpi-label">스탬프 완성 가족</span>
+              <strong class="kpi-value" id="kpi-completed-visits">0</strong>
+            </div>
+            <div class="kpi-card accent-amber">
+              <span class="kpi-label">선물 미수령 가족</span>
+              <strong class="kpi-value" id="kpi-unclaimed-gifts">0</strong>
+            </div>
+            <div class="kpi-card accent-blue">
+              <span class="kpi-label">선물 수령 완료</span>
+              <strong class="kpi-value" id="kpi-claimed-gifts">0</strong>
+            </div>
+          </div>
+
+          <!-- 장소별 현황 & 방문 가족 목록 -->
+          <div class="dashboard-split">
+            <div class="card panel-card">
+              <div class="panel-header">
+                <h3>장소별 스탬프 획득 순위</h3>
+              </div>
+              <div id="location-stats-chart" class="bar-chart-list"></div>
+            </div>
+
+            <div class="card panel-card">
+              <div class="panel-header">
+                <h3>방문 가족 목록</h3>
+                <input type="text" id="visit-search-input" class="text-input-sm" placeholder="가족 이름 검색..." />
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>가족 이름</th>
+                      <th>방문 시각</th>
+                      <th>스탬프</th>
+                      <th>선물 상태</th>
+                      <th>관리</th>
+                    </tr>
+                  </thead>
+                  <tbody id="visits-table-body"></tbody>
+                </table>
+              </div>
+              <div id="visits-empty-state" class="empty-state hidden">
+                아직 방문 기록이 없습니다.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 2: 농장 지도 관리 (화면 K) -->
+        <div id="tab-map-editor" class="admin-tab">
+          <div class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>농장 지도 및 핫스팟 위치 설정</h3>
+                <p class="sub-help">아래 목록에서 장소를 선택한 뒤 지도 위 원하는 위치를 클릭하면 좌표(0~100%)가 저장됩니다.</p>
+              </div>
+              <div class="header-btn-group">
+                <label class="btn btn-secondary btn-sm file-btn">
+                  🖼️ 지도 이미지 업로드
+                  <input type="file" id="map-image-upload" accept="image/*" hidden />
+                </label>
+                <button type="button" id="btn-reset-default-map" class="btn btn-outline btn-sm">기본 일러스트 사용</button>
+              </div>
+            </div>
+
+            <div class="map-editor-layout">
+              <div class="editor-sidebar">
+                <h4>장소 선택</h4>
+                <div id="editor-location-list" class="editor-loc-list"></div>
+              </div>
+              <div class="editor-canvas-wrap">
+                <div class="editor-map-box" id="editor-map-box">
+                  <img id="editor-map-image" class="map-bg-img hidden" alt="편집용 농장 지도" />
+                  <div id="editor-default-svg-map" class="default-svg-map"></div>
+                  <div id="editor-hotspots-layer" class="hotspots-layer"></div>
+                </div>
+                <div id="editor-coords-bar" class="coords-bar">
+                  선택된 장소 없음
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 3: 스탬프 장소·QR 관리 (화면 L) -->
+        <div id="tab-locations" class="admin-tab">
+          <div class="card panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>스탬프 장소 및 QR 코드 관리</h3>
+                <p class="sub-help">현재 활성화된 장소 수: <strong id="active-location-count">0</strong>개</p>
+              </div>
+              <button type="button" id="btn-add-location" class="btn btn-primary btn-sm">+ 새 장소 추가</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>순서</th>
+                    <th>아이콘</th>
+                    <th>장소명 / 설명</th>
+                    <th>상태</th>
+                    <th>QR 코드</th>
+                    <th>관리</th>
+                  </tr>
+                </thead>
+                <tbody id="locations-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 4: 운영 설정 (화면 M) -->
+        <div id="tab-settings" class="admin-tab">
+          <div class="card panel-card settings-card">
+            <h3>기본 운영 설정</h3>
+            <form id="admin-settings-form" class="settings-form">
+              <div class="form-field">
+                <label for="setting-farm-name">농장 이름</label>
+                <input type="text" id="setting-farm-name" class="text-input" required />
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="setting-min-len">가족 이름 최소 글자 수</label>
+                  <input type="number" id="setting-min-len" class="text-input" min="1" max="10" required />
+                </div>
+                <div class="form-field">
+                  <label for="setting-max-len">가족 이름 최대 글자 수</label>
+                  <input type="number" id="setting-max-len" class="text-input" min="4" max="30" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary">설정 저장</button>
+            </form>
+
+            <hr class="divider-line" />
+
+            <div class="danger-zone">
+              <h4>데이터 관리 (관리자 전용)</h4>
+              <p>데모 데이터를 초기화하거나 테스트 방문 기록을 정리합니다. 초기화 시 복구할 수 없습니다.</p>
+              <button type="button" id="btn-reset-demo-data" class="btn btn-danger btn-sm">방문·데모 데이터 초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       운영자 모달: 방문 가족 상세 (화면 J)
+       ========================================================= -->
+  <div id="visit-detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="vd-family-name">가족 상세</h3>
+        <button type="button" id="vd-close-btn" class="icon-btn-sm">✕</button>
+      </div>
+      <div class="vd-meta">
+        <span>방문 시각: <strong id="vd-started-at"></strong></span>
+        <span>완성 여부: <strong id="vd-completed"></strong></span>
+        <span>선물 상태: <strong id="vd-gift-status"></strong></span>
+      </div>
+      <div class="vd-columns">
+        <div>
+          <h4>획득한 스탬프</h4>
+          <ul id="vd-acquired-list" class="vd-list"></ul>
+        </div>
+        <div>
+          <h4>미획득 장소</h4>
+          <ul id="vd-remaining-list" class="vd-list"></ul>
+        </div>
+      </div>
+      <div class="vd-logs">
+        <h4>선물 수령 처리 이력</h4>
+        <ul id="vd-log-list" class="vd-log-list"></ul>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="vd-claim-gift-btn" class="btn btn-primary">🎁 선물 수령 완료 처리</button>
+        <button type="button" id="vd-revert-gift-btn" class="btn btn-danger hidden">수령 취소</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       운영자 모달: 장소 추가 / 수정
+       ========================================================= -->
+  <div id="location-form-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="loc-modal-title">장소 추가</h3>
+        <button type="button" id="loc-modal-close" class="icon-btn-sm">✕</button>
+      </div>
+      <form id="location-edit-form">
+        <input type="hidden" id="loc-edit-id" />
+        <div class="form-field">
+          <label for="loc-name">장소 이름</label>
+          <input type="text" id="loc-name" class="text-input" required placeholder="예: 토끼 먹이 주기" />
+        </div>
+        <div class="form-field">
+          <label for="loc-desc">어린이 눈높이 설명</label>
+          <textarea id="loc-desc" class="text-input" rows="2" required placeholder="예: 당근을 좋아하는 귀여운 토끼들을 만나요!"></textarea>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="loc-icon">장소 아이콘 (이모지)</label>
+            <input type="text" id="loc-icon" class="text-input" value="🐰" required />
+          </div>
+          <div class="form-field">
+            <label for="loc-stamp-icon">스탬프 아이콘</label>
+            <input type="text" id="loc-stamp-icon" class="text-input" value="🥕" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="loc-order">표시 순서</label>
+            <input type="number" id="loc-order" class="text-input" min="1" value="1" required />
+          </div>
+          <div class="form-field checkbox-field">
+            <label>
+              <input type="checkbox" id="loc-active" checked /> 손님 화면에 활성화
+            </label>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="loc-form-cancel" class="btn btn-secondary">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       운영자 모달: QR 코드 보기 / 다운로드 / 재발급
+       ========================================================= -->
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card qr-print-card">
+      <div class="modal-header">
+        <h3 id="qr-modal-loc-name">장소 QR 코드</h3>
+        <button type="button" id="qr-modal-close" class="icon-btn-sm">✕</button>
+      </div>
+      <div class="qr-preview-box">
+        <div id="qr-canvas-holder"></div>
+        <p id="qr-token-caption" class="qr-token-caption"></p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-download-qr" class="btn btn-primary">⬇️ PNG 다운로드</button>
+        <button type="button" id="btn-reissue-qr" class="btn btn-danger">🔄 QR 재발급</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/guest.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
