@@ -78,12 +78,13 @@
       if (confirmCallback) confirmCallback();
     });
 
-    // 데모 모드 배너 & 농장 이름 초기화
-    if (global.FarmStore.isDemoMode()) {
-      $('demo-mode-banner').classList.remove('hidden');
+    await global.FarmStore.waitForAuthReady();
+    try {
+      const farm = await global.FarmStore.getFarmSettings();
+      $('landing-farm-name').textContent = farm.name;
+    } catch {
+      $('landing-farm-name').textContent = '꼬마 농장 탐험대';
     }
-    const farm = await global.FarmStore.getFarmSettings();
-    $('landing-farm-name').textContent = farm.name;
 
     // 역할 선택 버튼
     $('btn-enter-guest').addEventListener('click', () => global.GuestController.enterGuestFlow());

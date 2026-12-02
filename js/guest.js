@@ -69,13 +69,6 @@
       $('btn-request-camera').addEventListener('click', () => this.startCamera());
       $('btn-retry-camera').addEventListener('click', () => this.startCamera());
 
-      // 데모 환경 간편 스캔 테스트
-      $('btn-demo-scan-here').addEventListener('click', async () => {
-        if (!selectedLocation) return;
-        const payload = global.FarmStore.buildQrPayload(selectedLocation);
-        await this.handleQrDetected(payload);
-      });
-
       // 완성 모달 확인
       $('btn-completion-ok').addEventListener('click', () => {
         $('completion-modal').classList.add('hidden');
@@ -223,12 +216,6 @@
       $('qr-camera-area').classList.add('hidden');
       $('qr-error-box').classList.add('hidden');
       $('qr-result-box').classList.add('hidden');
-
-      if (global.FarmStore.isDemoMode()) {
-        $('qr-demo-helper').classList.remove('hidden');
-      } else {
-        $('qr-demo-helper').classList.add('hidden');
-      }
 
       global.AppUI.showView('view-guest-qr');
     },

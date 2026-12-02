@@ -1,21 +1,20 @@
 /**
- * Firebase 프로젝트 설정 파일
- * 실제 Firebase 프로젝트 연결 시 아래 FIREBASE_CONFIG 값을 프로젝트 설정으로 교체하세요.
- * 값이 비어 있거나 플레이스홀더 상태이면 자동으로 로컬 체험(Demo) 모드로 동작합니다.
+ * Firebase 프로젝트 설정 및 초기화
  */
 window.APP_CONFIG = {
-  FARM_ID: 'little-farm-01',
+  FARM_ID: 'farm-stampcollect',
   FIREBASE_CONFIG: {
-    apiKey: 'YOUR_FIREBASE_API_KEY',
-    authDomain: 'YOUR_PROJECT.firebaseapp.com',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
-    messagingSenderId: 'YOUR_SENDER_ID',
-    appId: 'YOUR_APP_ID'
+    apiKey: 'AIzaSyB0VmwS9WPrEl6TrHcN5HiQ_9U3ZT9fQcE',
+    authDomain: 'farm-stampcollect.firebaseapp.com',
+    projectId: 'farm-stampcollect',
+    storageBucket: 'farm-stampcollect.firebasestorage.app',
+    messagingSenderId: '641323705618',
+    appId: '1:641323705618:web:d5b1dbae5a991b4152ffcb'
   }
 };
 
-window.isFirebaseConfigured = function () {
-  const cfg = window.APP_CONFIG.FIREBASE_CONFIG;
-  return Boolean(cfg && cfg.apiKey && !cfg.apiKey.startsWith('YOUR_'));
-};
+if (typeof firebase !== 'undefined' && !firebase.apps.length) {
+  firebase.initializeApp(window.APP_CONFIG.FIREBASE_CONFIG);
+  window.fbAuth = firebase.auth();
+  window.fbDb = firebase.firestore();
+}

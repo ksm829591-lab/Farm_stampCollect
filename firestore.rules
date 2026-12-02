@@ -17,18 +17,30 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isActiveOperator(farmId);
 
-      // 장소 정보: 손님은 활성 장소 읽기만 가능(QR 토큰 해시/원본은 서버 검증용으로 분리 권장)
+      // 장소 정보: 손님은 활성 장소 읽기만 가능
       match /locations/{locationId} {
         allow read: if resource.data.isActive == true || isActiveOperator(farmId);
         allow write: if isActiveOperator(farmId);
       }
 
-      // 방문 세션 및 스탬프: 전체 목록 조회/수정은 운영자만 가능, 스탬프 적립은 Cloud Functions로 처리
+      // 방문 세션: 전체 목록(list)은 운영자만 조회 가능, 손님은 본인 visitId 단건(get)·생성·스탬프 갱신만 가능
       match /visits/{visitId} {
-        allow read, write: if isActiveOperator(farmId);
+        allow get: if true;
+        allow list: if isActiveOperator(farmId);
+        allow create: if request.resource.data.giftStatus == 'unclaimed'
+                      && request.resource.data.stampCount == 0
+                      && request.resource.data.isCompleted == false;
+        allow update: if isActiveOperator(farmId)
+                      || (request.resource.data.diff(resource.data).affectedKeys()
+                          .hasOnly(['stamps', 'stampCount', 'isCompleted', 'completedAt'])
+                          && request.resource.data.giftStatus == resource.data.giftStatus
+                          && request.resource.data.sessionToken == resource.data.sessionToken);
+        allow delete: if isActiveOperator(farmId);
 
         match /stamps/{locationId} {
-          allow read, write: if isActiveOperator(farmId);
+          allow read: if true;
+          allow create: if !exists(/databases/$(database)/documents/farms/$(farmId)/visits/$(visitId)/stamps/$(locationId));
+          allow update, delete: if isActiveOperator(farmId);
         }
       }
 
@@ -38,7 +50,7 @@ service cloud.firestore {
       }
     }
 
-    // 운영자 계정 정보
+    // 운영자 계정 정보: 본인 문서 읽기만 허용 (권한 부여는 Firebase 콘솔에서 관리)
     match /users/{uid} {
       allow read: if isSignedIn() && request.auth.uid == uid;
       allow write: if false;

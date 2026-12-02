@@ -11,6 +11,10 @@
   <!-- QR 스캔 (jsQR) 및 QR 생성 (qrcode-generator) 라이브러리 -->
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js" defer></script>
 </head>
 <body>
   <!-- 전역 로딩 오버레이 -->
@@ -45,9 +49,6 @@
        ========================================================= -->
   <section id="view-landing" class="view active">
     <div class="landing-wrapper">
-      <div class="demo-banner hidden" id="demo-mode-banner">
-        <span>🌱 로컬 체험 모드로 실행 중입니다 (Firebase 미연결 시 브라우저에 저장)</span>
-      </div>
       <div class="landing-hero">
         <div class="farm-badge">체험 농장 스탬프 투어</div>
         <div class="hero-illustration" aria-hidden="true">
@@ -281,14 +282,6 @@
             <button type="button" id="btn-qr-rescan" class="btn btn-secondary btn-lg btn-block hidden">다시 스캔하기</button>
           </div>
         </div>
-
-        <!-- 데모/테스트용 간편 스캔 (카메라 없는 PC 테스트 지원) -->
-        <div id="qr-demo-helper" class="qr-demo-helper hidden">
-          <p>💡 테스트 환경에서는 실제 카메라 없이도 스캔을 테스트할 수 있어요.</p>
-          <button type="button" id="btn-demo-scan-here" class="btn btn-outline btn-sm">
-            ✨ 이 장소 QR 스캔 테스트
-          </button>
-        </div>
       </main>
     </div>
   </section>
@@ -388,9 +381,6 @@
 
         <div class="login-footer-links">
           <button type="button" id="btn-forgot-pw" class="btn-text">비밀번호 재설정</button>
-          <button type="button" id="btn-demo-admin-login" class="btn-text highlight-link hidden">
-            데모 운영자로 바로 체험하기
-          </button>
         </div>
       </div>
     </div>
@@ -611,9 +601,9 @@
             <hr class="divider-line" />
 
             <div class="danger-zone">
-              <h4>데이터 관리 (관리자 전용)</h4>
-              <p>데모 데이터를 초기화하거나 테스트 방문 기록을 정리합니다. 초기화 시 복구할 수 없습니다.</p>
-              <button type="button" id="btn-reset-demo-data" class="btn btn-danger btn-sm">방문·데모 데이터 초기화</button>
+              <h4>기본 장소 샘플 등록</h4>
+              <p>최초 운영 시 기본 체험 장소(6곳)가 없다면 한 번에 등록할 수 있습니다.</p>
+              <button type="button" id="btn-seed-default-locations" class="btn btn-secondary btn-sm">기본 스탬프 장소 6곳 생성</button>
             </div>
           </div>
         </div>
@@ -724,11 +714,11 @@
     </div>
   </div>
 
-  <script src="js/firebase-config.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/qr.js"></script>
-  <script src="js/guest.js"></script>
-  <script src="js/admin.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/firebase-config.js" defer></script>
+  <script src="js/store.js" defer></script>
+  <script src="js/qr.js" defer></script>
+  <script src="js/guest.js" defer></script>
+  <script src="js/admin.js" defer></script>
+  <script src="js/app.js" defer></script>
 </body>
 </html>

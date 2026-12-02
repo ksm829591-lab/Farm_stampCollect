@@ -71,21 +71,30 @@
         }
       });
 
-      $('btn-google-login').addEventListener('click', () => {
-        if (global.FarmStore.isDemoMode()) {
-          global.AppUI.toast('로컬 체험 모드에서는 "데모 운영자로 바로 체험하기"를 이용해 주세요.');
-        } else {
-          global.AppUI.toast('Firebase Google 로그인 연동이 필요합니다.');
+      $('btn-google-login').addEventListener('click', async () => {
+        const errEl = $('admin-login-error');
+        errEl.classList.add('hidden');
+        try {
+          global.AppUI.setLoading(true, 'Google 계정으로 로그인 중...');
+          const op = await global.FarmStore.loginAdminGoogle();
+          currentOperator = op;
+          await this.enterAdminApp();
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        } finally {
+          global.AppUI.setLoading(false);
         }
       });
 
-      $('btn-forgot-pw').addEventListener('click', () => {
-        global.AppUI.toast('운영자 비밀번호 재설정은 Firebase 콘솔 또는 관리자 이메일로 진행할 수 있어요.');
-      });
-
-      $('btn-demo-admin-login').addEventListener('click', async () => {
-        currentOperator = await global.FarmStore.loginDemoAdmin();
-        await this.enterAdminApp();
+      $('btn-forgot-pw').addEventListener('click', async () => {
+        const email = $('admin-email').value.trim();
+        try {
+          await global.FarmStore.sendPasswordReset(email);
+          global.AppUI.toast('비밀번호 재설정 메일을 발송했습니다.', 'success');
+        } catch (err) {
+          global.AppUI.toast(err.message, 'error');
+        }
       });
 
       $('btn-admin-logout').addEventListener('click', async () => {
@@ -228,31 +237,30 @@
         await this.renderSettings();
       });
 
-      // 데모 데이터 초기화
-      $('btn-reset-demo-data').addEventListener('click', () => {
+      // 기본 장소 샘플 등록
+      $('btn-seed-default-locations').addEventListener('click', () => {
         global.AppUI.confirm({
-          title: '데이터 초기화',
-          message: '모든 방문 기록과 변경된 장소 설정이 초기 샘플 상태로 되돌아갑니다. 진행할까요?',
+          title: '기본 스탬프 장소 생성',
+          message: '등록된 장소가 없을 때 기본 체험 장소 6곳을 자동으로 추가합니다. 진행할까요?',
           onConfirm: async () => {
-            await global.FarmStore.resetDemoData();
-            global.AppUI.toast('데이터가 초기화되었습니다.', 'success');
-            await this.refreshAll();
+            try {
+              await global.FarmStore.seedDefaultLocations();
+              global.AppUI.toast('기본 장소 6곳이 등록되었습니다.', 'success');
+              await this.refreshAll();
+            } catch (err) {
+              global.AppUI.toast(err.message, 'error');
+            }
           }
         });
       });
     },
 
     async enterAdminLogin() {
-      const savedOp = global.FarmStore.getCurrentOperator();
+      const savedOp = await global.FarmStore.getCurrentOperator();
       if (savedOp) {
         currentOperator = savedOp;
         await this.enterAdminApp();
         return;
-      }
-      if (global.FarmStore.isDemoMode()) {
-        $('btn-demo-admin-login').classList.remove('hidden');
-      } else {
-        $('btn-demo-admin-login').classList.add('hidden');
       }
       $('admin-login-error').classList.add('hidden');
       global.AppUI.showView('view-admin-login');
