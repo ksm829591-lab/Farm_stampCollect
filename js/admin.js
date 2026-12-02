@@ -269,6 +269,15 @@
     async enterAdminApp() {
       $('operator-name-label').textContent = currentOperator.displayName || currentOperator.email;
       $('operator-role-label').textContent = currentOperator.role === 'admin' ? '최고 관리자' : '운영 직원';
+      try {
+        const existingLocs = await global.FarmStore.getLocations();
+        if (existingLocs.length === 0) {
+          await global.FarmStore.seedDefaultLocations();
+          global.AppUI.toast('기본 스탬프 장소 6곳이 자동 등록되었습니다.', 'success');
+        }
+      } catch {
+        // 권한 또는 네트워크 오류 시 무시하고 대시보드 표시
+      }
       global.AppUI.showView('view-admin-app');
       await this.switchTab('dashboard');
     },

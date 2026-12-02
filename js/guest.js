@@ -153,6 +153,12 @@
       // 핫스팟 렌더링
       const layer = $('guest-hotspots-layer');
       layer.innerHTML = '';
+      if (activeLocations.length === 0) {
+        const emptyNotice = document.createElement('div');
+        emptyNotice.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;';
+        emptyNotice.innerHTML = '<div style="background:rgba(255,255,255,0.92);padding:16px 20px;border-radius:16px;font-weight:700;color:#2d2a24;box-shadow:0 4px 12px rgba(0,0,0,0.1);">아직 등록된 스탬프 장소가 없어요.<br><small style="color:#6b6559;font-weight:500;">운영자 로그인 후 장소를 등록하면 지도에 표시됩니다.</small></div>';
+        layer.appendChild(emptyNotice);
+      }
       activeLocations.forEach((loc) => {
         const isCollected = Boolean(currentVisit.stamps[loc.id]);
         const btn = document.createElement('button');
